@@ -1,27 +1,38 @@
 # Conway's Game of Life
 
-A Python implementation of **Conway's Game of Life** built with Pygame.
+A Python implementation of **Conway's Game of Life** built with Pygame, featuring an interactive infinite grid, predefined patterns, simulation controls, zooming, panning, statistics, and a resizable/fullscreen window.
 
 ## About
 
-Conway's Game of Life is a cellular automaton created by mathematician John Conway. It is a zero-player simulation where the state of each cell evolves according to a simple set of rules based on its neighboring cells.
+Conway's Game of Life is a **cellular automaton** created by mathematician John Conway. It is a zero-player simulation in which the state of each cell evolves according to a set of rules based on its neighboring cells.
 
-This project is my own implementation of the simulation, with additional controls and visualization features for interacting with the evolving grid.
+This project is my implementation of the simulation in Python using Pygame. It allows the user to interact with the grid, create custom cell patterns, run the simulation, and experiment with predefined patterns such as the Glider, Pulsar, and Gosper Glider Gun.
 
 ## Features
 
+### Simulation
+
 - ▶️ Play and pause the simulation
-- 🖱️ Draw and erase cells with the mouse
-- 🖱️ Pan around the grid
-- 🔍 Zoom in and out
-- 📊 View simulation statistics
-- 🧩 Pattern library
-- 🚀 Glider pattern
-- 💫 Pulsar pattern
-- 🏭 Gosper Glider Gun
-- 🪟 Resizable and maximizable window
-- ⛶ F11 fullscreen mode
 - ⚙️ Adjustable simulation speed
+- 🧹 Clear the grid
+- 📊 Display live population and generation statistics
+
+### Interaction
+
+- 🖱️ Draw and erase cells with the mouse
+- 🖱️ Pan around the infinite grid
+- 🔍 Zoom in and out
+- 🪟 Resize and maximize the window
+- ⛶ Toggle fullscreen with `F11`
+
+### Patterns
+
+Includes several predefined patterns:
+
+- 🚀 Glider
+- 💫 Pulsar
+- 🏭 Gosper Glider Gun
+- 🧩 Interactive pattern library with previews
 
 ## Controls
 
@@ -32,21 +43,71 @@ This project is my own implementation of the simulation, with additional control
 | `[` / `]` | Decrease / increase simulation speed |
 | `-` / `+` | Zoom out / in |
 | `S` | Show / hide statistics |
-| `L` | Show / hide pattern library |
-| `1` | Select Glider |
-| `2` | Select Pulsar |
-| `3` | Select Gosper Glider Gun |
-| `Esc` | Close menus / cancel pattern |
-| Left Click | Draw / erase cells |
-| Right-Drag | Pan around the grid |
+| `L` | Open / close pattern library |
 | `F11` | Toggle fullscreen |
+| `Left Click` | Draw / erase cells |
+| `Middle Drag` | Pan around the grid |
+| `Right Drag` | Pan around the grid |
+| `Esc` | Close menus / cancel pattern |
+
+### Pattern Selection
+
+| Key | Pattern |
+|---|---|
+| `1` | Glider |
+| `2` | Pulsar |
+| `3` | Gosper Glider Gun |
 
 ## Requirements
 
 - Python 3
 - Pygame
 
-Install Pygame with:
+### Installation
+
+Install Pygame using:
 
 ```bash
 pip install pygame
+```
+
+### Running the Project
+
+Run the following command from the project folder:
+
+```bash
+python conway.py
+```
+
+## Project Structure
+
+```text
+Conways-game-of-life/
+├── conway.py       # Main simulation
+├── README.md       # Project documentation
+└── .gitignore      # Files ignored by Git
+```
+
+## How It Works
+
+The simulation uses a set of live cell coordinates rather than storing a fixed-size grid. This allows the board to behave like an infinite grid and lets the user pan around the simulation.
+
+For each generation, the program:
+
+1. Finds the neighboring cells around every live cell.
+2. Counts how many live neighbors each cell has.
+3. Applies Conway's Game of Life rules:
+   - A live cell survives with 2 or 3 live neighbors.
+   - A live cell dies if it has fewer than 2 or more than 3 live neighbors.
+   - A dead cell becomes alive if it has exactly 3 live neighbors.
+4. Replaces the current generation with the newly calculated generation.
+5. Updates the display and statistics.
+
+The simulation is implemented using Python and Pygame, with the rendering, user input, camera movement, zooming, and simulation logic handled within the program.
+
+## Future Improvements
+
+- Improve performance when simulating very large populations
+- Add the ability to save and load custom patterns
+- Add more predefined patterns
+- Add additional simulation and visualization options
