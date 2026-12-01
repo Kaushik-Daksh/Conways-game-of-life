@@ -1,3 +1,6 @@
+[![Python Tests](https://github.com/Kaushik-Daksh/Conways-game-of-life/actions/workflows/tests.yml/badge.svg)](https://github.com/Kaushik-Daksh/Conways-game-of-life/actions/workflows/tests.yml)
+![Python](https://img.shields.io/badge/Python-3.11-blue)
+![License](https://img.shields.io/badge/License-MIT-green)
 # Conway's Game of Life
 
 A Python implementation of **Conway's Game of Life** built with Pygame, featuring an interactive infinite grid, predefined patterns, simulation controls, zooming, panning, statistics, and a resizable/fullscreen window.
