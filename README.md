@@ -5,6 +5,11 @@
 
 A Python implementation of **Conway's Game of Life** built with Pygame, featuring an interactive infinite grid, predefined patterns, simulation controls, zooming, panning, statistics, and a resizable/fullscreen window.
 
+## Demo
+
+![Conway's Game of Life Demo](assets/conway-demo.gif)
+
+
 ## About
 
 Conway's Game of Life is a **cellular automaton** created by mathematician John Conway. It is a zero-player simulation in which the state of each cell evolves according to a set of rules based on its neighboring cells.
