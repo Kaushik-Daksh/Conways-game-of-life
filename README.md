@@ -79,6 +79,35 @@ Run the following command from the project folder:
 python conway.py
 ```
 
+## Running Tests
+
+This project uses [pytest](https://pytest.org/) for automated testing of the simulation logic.
+
+### Install pytest
+
+```bash
+python -m pip install pytest
+```
+
+### Run the test suite
+
+From the root directory of the repository, execute:
+
+```bash
+python -m pytest -v
+```
+
+The tests cover:
+
+- Cell birth and survival rules.
+- Underpopulation and overpopulation.
+- Still-life patterns.
+- Oscillators such as the Blinker.
+- Spaceship patterns such as the Glider.
+- Empty world behaviour.
+
+All tests are located in the `tests/` directory.
+
 ## Project Structure
 
 ```text
