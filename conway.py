@@ -53,6 +53,37 @@ PATTERNS = {
 
 
 # --- Conway's Game of Life Logic ---
+MAX_HISTORY = 500
+
+
+def step_forward(alive_cells, stats, history=None):
+    if history is not None:
+        history.append((set(alive_cells), stats['gen'], stats['peak']))
+        if len(history) > MAX_HISTORY:
+            history.pop(0)
+
+    next_cells = update_world(alive_cells)
+    alive_cells.clear()
+    alive_cells.update(next_cells)
+    stats['active'] = alive_cells
+    stats['gen'] += 1
+    if len(alive_cells) > stats['peak']:
+        stats['peak'] = len(alive_cells)
+
+
+def step_backward(alive_cells, stats, history):
+    if not history:
+        return False
+
+    prev_cells, prev_gen, prev_peak = history.pop()
+    alive_cells.clear()
+    alive_cells.update(prev_cells)
+    stats['active'] = alive_cells
+    stats['gen'] = prev_gen
+    stats['peak'] = prev_peak
+    return True
+
+
 def update_world(alive_cells):
     next_alive = set()
     neighbor_counts = {}
@@ -353,15 +384,24 @@ def handle_keyboard(
     stats,
     active_pattern,
     show_stats,
-    show_lib
+    show_lib,
+    history=None
 ):
     if event.key == pygame.K_SPACE:
         paused = not paused
+
+    elif event.key in (pygame.K_RIGHT, pygame.K_n) and paused:
+        step_forward(alive_cells, stats, history)
+
+    elif event.key in (pygame.K_LEFT, pygame.K_b) and paused and history is not None:
+        step_backward(alive_cells, stats, history)
 
     elif event.key == pygame.K_c:
         alive_cells.clear()
         stats['gen'] = 0
         stats['peak'] = 0
+        if history is not None:
+            history.clear()
         paused = True
 
     elif event.key == pygame.K_RIGHTBRACKET:
@@ -440,6 +480,7 @@ def main():
     }
 
     paused = True
+    history = []
 
     cell_size = 40
     fps = 10
@@ -557,7 +598,8 @@ def main():
                         cell_size,
                         active_pattern,
                         show_stats,
-                        show_lib
+                        show_lib,
+                        history
                     ) = handle_keyboard(
                         event,
                         paused,
@@ -567,7 +609,8 @@ def main():
                         stats,
                         active_pattern,
                         show_stats,
-                        show_lib
+                        show_lib,
+                        history
                     )
 
             # Mouse button pressed
@@ -674,16 +717,7 @@ def main():
 
         # Run simulation
         if not paused:
-
-            alive_cells = update_world(
-                alive_cells
-            )
-
-            stats['active'] = alive_cells
-            stats['gen'] += 1
-
-            if len(alive_cells) > stats['peak']:
-                stats['peak'] = len(alive_cells)
+            step_forward(alive_cells, stats, history)
 
         pygame.display.flip()
 
