@@ -89,12 +89,14 @@ python conway.py
 
 ## Running Tests
 
-This project uses [pytest](https://pytest.org/) for automated testing of the simulation logic.
+This project uses [pytest](https://pytest.org/) for automated testing of the simulation logic and the keyboard controls.
 
-### Install pytest
+### Install the development dependencies
+
+This installs both Pygame and pytest:
 
 ```bash
-python -m pip install pytest
+python -m pip install -r requirements-dev.txt
 ```
 
 ### Run the test suite
@@ -113,6 +115,8 @@ The tests cover:
 - Oscillators such as the Blinker.
 - Spaceship patterns such as the Glider.
 - Empty world behaviour.
+- Keyboard controls: pause/resume, clear board, speed and zoom limits, stats and library toggles, pattern selection, and Esc.
+- Pattern stamping, the predefined patterns (glider movement, pulsar period, Gosper gun growth) and screen-to-grid coordinate conversion.
 
 All tests are located in the `tests/` directory.
 
@@ -120,9 +124,18 @@ All tests are located in the `tests/` directory.
 
 ```text
 Conways-game-of-life/
-├── conway.py       # Main simulation
-├── README.md       # Project documentation
-└── .gitignore      # Files ignored by Git
+├── conway.py        # Entry point and main event loop
+├── simulation.py    # Game of Life rules (pure logic, no pygame)
+├── patterns.py      # Predefined patterns (Glider, Pulsar, Gosper Gun)
+├── viewport.py      # Screen <-> grid coordinate maths
+├── ui.py            # Drawing and keyboard handling
+├── config.py        # Window sizes and colours
+├── tests/           # pytest tests for simulation, patterns, viewport and controls
+├── requirements-dev.txt  # Pygame + pytest for development
+├── assets/          # Demo GIF
+├── CONTRIBUTING.md  # How to contribute
+├── README.md        # Project documentation
+└── .gitignore       # Files ignored by Git
 ```
 
 ## How It Works

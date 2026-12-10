@@ -25,8 +25,10 @@ cd Conways-game-of-life
 
 ### 3. Install Dependencies
 
+This installs Pygame (to run the game) and pytest (to run the tests):
+
 ```bash
-pip install pygame
+python -m pip install -r requirements-dev.txt
 ```
 
 ### 4. Run the Project
