@@ -1,6 +1,6 @@
 
 import pytest
-from conway import update_world
+from simulation import stamp_pattern, update_world
 
 
 def test_empty_world():
@@ -103,3 +103,28 @@ def test_glider_moves_diagonally():
         result = update_world(result)
 
     assert result == expected
+
+
+def test_update_world_does_not_modify_input():
+    alive = {(0, 0), (0, 1), (0, 2)}
+    snapshot = set(alive)
+
+    update_world(alive)
+
+    assert alive == snapshot
+
+
+def test_stamp_pattern_offsets_cells():
+    alive = set()
+
+    stamp_pattern(alive, [(0, 0), (1, 2)], 10, 20)
+
+    assert alive == {(10, 20), (11, 22)}
+
+
+def test_stamp_pattern_keeps_existing_cells():
+    alive = {(0, 0)}
+
+    stamp_pattern(alive, [(1, 1)], 0, 0)
+
+    assert alive == {(0, 0), (1, 1)}
