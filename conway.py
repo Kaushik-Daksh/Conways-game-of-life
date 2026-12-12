@@ -9,8 +9,15 @@ import pygame
 
 from config import MIN_HEIGHT, MIN_WIDTH, WINDOWED_HEIGHT, WINDOWED_WIDTH
 from patterns import PATTERNS
-from simulation import stamp_pattern, update_world
-from ui import draw_grid, draw_overlays, handle_keyboard
+from simulation import (
+    DEFAULT_BIRTH,
+    DEFAULT_SURVIVAL,
+    format_rules,
+    parse_rules,
+    stamp_pattern,
+    update_world,
+)
+from ui import draw_grid, draw_overlays, draw_rules_editor, handle_keyboard
 from viewport import screen_to_cell
 
 
@@ -58,6 +65,14 @@ def main():
     show_stats = False
     show_lib = False
 
+    # Custom rule state. Defaults to Conway's standard B3/S23.
+    birth = DEFAULT_BIRTH
+    survival = DEFAULT_SURVIVAL
+
+    # None when the rule editor is closed; otherwise the text being typed.
+    rules_input = None
+    rule_error = None
+
     last_mouse_pos = (0, 0)
 
     # Current window size (kept in sync with the screen)
@@ -96,8 +111,17 @@ def main():
             offset_y,
             show_stats,
             show_lib,
-            active_pattern
+            active_pattern,
+            format_rules(birth, survival)
         )
+
+        if rules_input is not None:
+            draw_rules_editor(
+                screen,
+                font,
+                rules_input,
+                rule_error
+            )
 
         for event in pygame.event.get():
 
@@ -124,8 +148,46 @@ def main():
             # Keyboard
             elif event.type == pygame.KEYDOWN:
 
+                # Editing custom rules
+                if rules_input is not None:
+
+                    if event.key == pygame.K_ESCAPE:
+                        rules_input = None
+                        rule_error = None
+
+                    elif event.key in (
+                        pygame.K_RETURN,
+                        pygame.K_KP_ENTER
+                    ):
+                        if rules_input.strip():
+                            try:
+                                birth, survival = parse_rules(
+                                    rules_input
+                                )
+                            except ValueError as exc:
+                                rule_error = str(exc)
+                            else:
+                                rules_input = None
+                                rule_error = None
+                        else:
+                            # Empty input = reset to standard rules.
+                            birth = DEFAULT_BIRTH
+                            survival = DEFAULT_SURVIVAL
+                            rules_input = None
+                            rule_error = None
+
+                    elif event.key == pygame.K_BACKSPACE:
+                        rules_input = rules_input[:-1]
+                        rule_error = None
+
+                    elif event.unicode and event.unicode in (
+                        "bBsS0123456789/"
+                    ):
+                        rules_input += event.unicode
+                        rule_error = None
+
                 # F11 = toggle true fullscreen
-                if event.key == pygame.K_F11:
+                elif event.key == pygame.K_F11:
 
                     if not fullscreen:
 
@@ -155,6 +217,11 @@ def main():
                         )
 
                         fullscreen = False
+
+                # R = open the custom rule editor
+                elif event.key == pygame.K_r:
+                    rules_input = format_rules(birth, survival)
+                    rule_error = None
 
                 else:
 
@@ -270,7 +337,9 @@ def main():
         if not paused:
 
             alive_cells = update_world(
-                alive_cells
+                alive_cells,
+                birth=birth,
+                survival=survival
             )
 
             stats['active'] = alive_cells
