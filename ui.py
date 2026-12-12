@@ -6,12 +6,14 @@ from config import (
     COLOR_ACCENT,
     COLOR_ALIVE,
     COLOR_BG,
+    COLOR_ERROR,
     COLOR_GRID,
     COLOR_PANEL_BG,
     COLOR_PREVIEW,
     COLOR_TEXT,
 )
 from patterns import PATTERNS
+from simulation import DEFAULT_RULES, format_rules
 from viewport import screen_to_cell
 
 
@@ -117,9 +119,13 @@ def draw_overlays(
     offset_y,
     show_stats,
     show_lib,
-    active_pattern
+    active_pattern,
+    rules=None
 ):
     width, height = screen.get_size()
+
+    if rules is None:
+        rules = DEFAULT_RULES
 
     status_str = "PAUSED" if paused else "RUNNING"
     status_color = (
@@ -164,11 +170,12 @@ def draw_overlays(
             f"Peak Pop:    {stats['peak']}",
             f"Target FPS:  {fps} ([ / ])",
             f"Zoom Level:  {cell_size}px (+/-)",
-            f"Camera Pos:  ({int(-offset_x)}, {int(-offset_y)})"
+            f"Camera Pos:  ({int(-offset_x)}, {int(-offset_y)})",
+            f"Rules:       {rules}"
         ]
 
         panel = pygame.Surface(
-            (250, 150),
+            (250, 172),
             pygame.SRCALPHA
         )
 
@@ -182,7 +189,7 @@ def draw_overlays(
         pygame.draw.rect(
             screen,
             COLOR_GRID,
-            (10, 40, 250, 150),
+            (10, 40, 250, 172),
             1
         )
 
@@ -200,7 +207,7 @@ def draw_overlays(
 
     # Pattern library
     if show_lib:
-        panel_y = 200 if show_stats else 40
+        panel_y = 220 if show_stats else 40
 
         panel = pygame.Surface(
             (310, 100),
@@ -266,7 +273,7 @@ def draw_overlays(
     )
 
     footer_text = font.render(
-        f"Space: Play/Pause | C: Clear Board | "
+        f"Space: Play/Pause | C: Clear Board | R: Rules | "
         f"{hint} | Right-Drag/ Middle Mouse: Pan | F11: Fullscreen",
         True,
         (100, 100, 120)
@@ -276,6 +283,79 @@ def draw_overlays(
         footer_text,
         (15, height - 30)
     )
+
+
+def draw_rules_editor(screen, font, rules_input, rule_error):
+    """Draw the popup used to type and apply a custom rule string."""
+    width, height = screen.get_size()
+
+    panel_w, panel_h = 460, 96
+    panel_x = max(10, (width - panel_w) // 2)
+    panel_y = max(10, (height - panel_h) // 2)
+
+    panel = pygame.Surface(
+        (panel_w, panel_h),
+        pygame.SRCALPHA
+    )
+
+    panel.fill(COLOR_PANEL_BG)
+
+    screen.blit(
+        panel,
+        (panel_x, panel_y)
+    )
+
+    pygame.draw.rect(
+        screen,
+        COLOR_ACCENT,
+        (panel_x, panel_y, panel_w, panel_h),
+        1
+    )
+
+    title = font.render(
+        "CUSTOM RULES (e.g. B36/S23 for HighLife):",
+        True,
+        COLOR_ACCENT
+    )
+
+    screen.blit(
+        title,
+        (panel_x + 15, panel_y + 12)
+    )
+
+    input_text = font.render(
+        rules_input + "_",
+        True,
+        COLOR_TEXT
+    )
+
+    screen.blit(
+        input_text,
+        (panel_x + 15, panel_y + 34)
+    )
+
+    if rule_error:
+        error_text = font.render(
+            rule_error,
+            True,
+            COLOR_ERROR
+        )
+
+        screen.blit(
+            error_text,
+            (panel_x + 15, panel_y + 54)
+        )
+    else:
+        hint = font.render(
+            "Enter: Apply | Esc: Cancel | Clear + Enter: Reset to B3/S23",
+            True,
+            (100, 100, 120)
+        )
+
+        screen.blit(
+            hint,
+            (panel_x + 15, panel_y + 56)
+        )
 
 
 # --- Keyboard Controls ---

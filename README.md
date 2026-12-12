@@ -52,6 +52,7 @@ Includes several predefined patterns:
 | `-` / `+` | Zoom out / in |
 | `S` | Show / hide statistics |
 | `L` | Open / close pattern library |
+| `R` | Open the custom rules editor |
 | `F11` | Toggle fullscreen |
 | `Left Click` | Draw / erase cells |
 | `Middle Drag` | Pan around the grid |
@@ -146,10 +147,13 @@ For each generation, the program:
 
 1. Finds the neighboring cells around every live cell.
 2. Counts how many live neighbors each cell has.
-3. Applies Conway's Game of Life rules:
-   - A live cell survives with 2 or 3 live neighbors.
-   - A live cell dies if it has fewer than 2 or more than 3 live neighbors.
-   - A dead cell becomes alive if it has exactly 3 live neighbors.
+3. Applies the current birth and survival rules:
+   - By default a live cell survives with 2 or 3 live neighbors (S23).
+   - By default a dead cell becomes alive with exactly 3 live neighbors (B3).
+   - Press `R` to enter custom rules such as `B36/S23` (HighLife), then
+     press `Enter` to apply them. Press `Esc` to cancel or clear the input
+     and press `Enter` to reset to the standard `B3/S23` rules.
+   - Invalid rules show an error and are not applied.
 4. Replaces the current generation with the newly calculated generation.
 5. Updates the display and statistics.
 
