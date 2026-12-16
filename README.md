@@ -153,6 +153,7 @@ For each generation, the program:
    - Press `R` to enter custom rules such as `B36/S23` (HighLife), then
      press `Enter` to apply them. Press `Esc` to cancel or clear the input
      and press `Enter` to reset to the standard `B3/S23` rules.
+   - `S0` (isolated cell survival) is supported; `B0` is rejected on this unbounded grid.
    - Invalid rules show an error and are not applied.
 4. Replaces the current generation with the newly calculated generation.
 5. Updates the display and statistics.

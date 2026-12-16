@@ -6,23 +6,30 @@ DEFAULT_SURVIVAL = frozenset({2, 3})
 DEFAULT_RULES = "B3/S23"
 
 MAX_NEIGHBOURS = 8
+ASCII_DIGITS = frozenset("0123456789")
 
 
-def _parse_counts(text, label):
+def _parse_counts(text, label, *, min_count=0):
     """Turn a string like "23" into a frozenset of neighbour counts."""
     counts = set()
 
     for char in text:
-        if not char.isdigit():
+        if char not in ASCII_DIGITS:
             raise ValueError(
-                f"Invalid {label} rule: {text!r} must contain digits 0-8 only"
+                f"Invalid {label} rule: {text!r} must contain ASCII digits "
+                f"{min_count}-{MAX_NEIGHBOURS} only"
             )
 
         count = int(char)
 
-        if count > MAX_NEIGHBOURS:
+        if count < min_count or count > MAX_NEIGHBOURS:
+            if label == "birth" and count == 0:
+                raise ValueError(
+                    "Invalid birth rule: B0 is not supported on an unbounded grid"
+                )
             raise ValueError(
-                f"Invalid {label} rule: {count} is not between 0 and 8"
+                f"Invalid {label} rule: {count} is not between "
+                f"{min_count} and {MAX_NEIGHBOURS}"
             )
 
         if count in counts:
@@ -40,7 +47,9 @@ def parse_rules(rule_string):
 
     Both "B3/S23" and the shorter "3/23" form are accepted. An empty
     side (for example "B/S23") is valid and means "no counts".
-    Raises ValueError for malformed or impossible rules.
+    Survival count 0 (S0) is supported for isolated live cells; birth
+    count 0 (B0) is rejected because the grid is unbounded.
+    Raises ValueError for malformed or unsupported rules.
     """
     if not isinstance(rule_string, str):
         raise ValueError("Rules must be given as a string like B3/S23")
@@ -61,8 +70,8 @@ def parse_rules(rule_string):
     if survival_text.startswith("S"):
         survival_text = survival_text[1:]
 
-    birth = _parse_counts(birth_text, "birth")
-    survival = _parse_counts(survival_text, "survival")
+    birth = _parse_counts(birth_text, "birth", min_count=1)
+    survival = _parse_counts(survival_text, "survival", min_count=0)
 
     return birth, survival
 
@@ -80,8 +89,14 @@ def update_world(alive_cells, birth=DEFAULT_BIRTH, survival=DEFAULT_SURVIVAL):
 
     ``birth`` and ``survival`` are collections of neighbour counts. They
     default to Conway's standard B3/S23 rules, so existing callers keep
-    working unchanged.
+    working unchanged. ``0 in birth`` (B0) is rejected on this unbounded
+    sparse grid; ``0 in survival`` (S0) keeps isolated live cells alive.
     """
+    if 0 in birth:
+        raise ValueError(
+            "Birth count 0 (B0) is not supported on an unbounded grid"
+        )
+
     next_alive = set()
     neighbor_counts = {}
 
@@ -96,13 +111,13 @@ def update_world(alive_cells, birth=DEFAULT_BIRTH, survival=DEFAULT_SURVIVAL):
                     neighbor_counts.get(neighbor, 0) + 1
                 )
 
+    for cell in alive_cells:
+        if neighbor_counts.get(cell, 0) in survival:
+            next_alive.add(cell)
+
     for cell, count in neighbor_counts.items():
-        if cell in alive_cells:
-            if count in survival:
-                next_alive.add(cell)
-        else:
-            if count in birth:
-                next_alive.add(cell)
+        if cell not in alive_cells and count in birth:
+            next_alive.add(cell)
 
     return next_alive
 
