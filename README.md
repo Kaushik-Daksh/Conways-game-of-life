@@ -33,6 +33,44 @@ This project is my implementation of the simulation in Python using Pygame. It a
 - 🪟 Resize and maximize the window
 - ⛶ Toggle fullscreen with `F11`
 
+### Customizable Rules
+
+Experiment with different cellular automaton rules using the built-in rules editor.
+
+- Press `R` to open the rules editor.
+- Enter a rule string using the `B/S` notation.
+- Press `Enter` to apply the new rules.
+- Press `Esc` to cancel without applying changes.
+- Clear the input and press `Enter` to restore the default Conway's Game of Life rules.
+
+The active rule is displayed in the top-right corner of the simulation.
+
+**Rule notation**
+
+Rules use the format:
+
+`B<number>/S<number>`
+
+- `B` specifies the number of live neighbours required for a dead cell to become alive (birth).
+- `S` specifies the number of live neighbours required for a live cell to remain alive (survival).
+- Neighbour counts range from `0` to `8`, with duplicate counts and invalid characters rejected.
+- The prefixes are case-insensitive. Short notation without `B` and `S` prefixes is also accepted.
+
+**Examples**
+
+| Rule      | Description                                            |
+| --------- | ------------------------------------------------------ |
+| `B3/S23`  | Standard Conway's Game of Life                         |
+| `B36/S23` | HighLife                                               |
+| `B3/S0`   | Cells survive only when they have zero live neighbours |
+
+**Special cases**
+
+- `S0` is supported, allowing isolated live cells to survive.
+- `B0` is rejected because the simulation uses an unbounded sparse grid, where zero-neighbour births would require special handling.
+- Invalid rules display an error and are not applied.
+- Empty birth or survival sets are supported.
+
 ### Patterns
 
 Includes several predefined patterns:
