@@ -6,12 +6,14 @@ from config import (
     COLOR_ACCENT,
     COLOR_ALIVE,
     COLOR_BG,
+    COLOR_ERROR,
     COLOR_GRID,
     COLOR_PANEL_BG,
     COLOR_PREVIEW,
     COLOR_TEXT,
 )
 from patterns import PATTERNS
+from simulation import DEFAULT_RULES, format_rules
 from viewport import screen_to_cell
 
 
@@ -117,9 +119,13 @@ def draw_overlays(
     offset_y,
     show_stats,
     show_lib,
-    active_pattern
+    active_pattern,
+    rules=None
 ):
     width, height = screen.get_size()
+
+    if rules is None:
+        rules = DEFAULT_RULES
 
     status_str = "PAUSED" if paused else "RUNNING"
     status_color = (
@@ -139,6 +145,19 @@ def draw_overlays(
         (15, 15)
     )
 
+    # Active rule indicator (visible independently of the statistics panel)
+    rules_color = COLOR_ACCENT if rules != DEFAULT_RULES else COLOR_TEXT
+    rules_text = font.render(
+        f"RULES: {rules}",
+        True,
+        rules_color
+    )
+    rules_x = max(15 + status_text.get_width() + 12, width - rules_text.get_width() - 15)
+    screen.blit(
+        rules_text,
+        (rules_x, 15)
+    )
+
     # Dynamic Alert Prompt
     if show_stats or show_lib or active_pattern:
         esc_text = font.render(
@@ -147,8 +166,14 @@ def draw_overlays(
             COLOR_ACCENT
         )
 
+        esc_y = 22
+        left_edge = 15 + status_text.get_width() + 12
+        right_edge = rules_x - 12
+        if right_edge - left_edge < esc_text.get_width():
+            esc_y = 38
+
         text_rect = esc_text.get_rect(
-            center=(width // 2, 22)
+            center=(width // 2, esc_y)
         )
 
         screen.blit(
@@ -164,11 +189,12 @@ def draw_overlays(
             f"Peak Pop:    {stats['peak']}",
             f"Target FPS:  {fps} ([ / ])",
             f"Zoom Level:  {cell_size}px (+/-)",
-            f"Camera Pos:  ({int(-offset_x)}, {int(-offset_y)})"
+            f"Camera Pos:  ({int(-offset_x)}, {int(-offset_y)})",
+            f"Rules:       {rules}"
         ]
 
         panel = pygame.Surface(
-            (250, 150),
+            (250, 172),
             pygame.SRCALPHA
         )
 
@@ -182,7 +208,7 @@ def draw_overlays(
         pygame.draw.rect(
             screen,
             COLOR_GRID,
-            (10, 40, 250, 150),
+            (10, 40, 250, 172),
             1
         )
 
@@ -200,7 +226,7 @@ def draw_overlays(
 
     # Pattern library
     if show_lib:
-        panel_y = 200 if show_stats else 40
+        panel_y = 220 if show_stats else 40
 
         panel = pygame.Surface(
             (310, 100),
@@ -266,7 +292,7 @@ def draw_overlays(
     )
 
     footer_text = font.render(
-        f"Space: Play/Pause | C: Clear Board | "
+        f"Space: Play/Pause | C: Clear Board | R: Rules | "
         f"{hint} | Right-Drag/ Middle Mouse: Pan | F11: Fullscreen",
         True,
         (100, 100, 120)
@@ -276,6 +302,103 @@ def draw_overlays(
         footer_text,
         (15, height - 30)
     )
+
+
+def _wrap_text(text, font, max_width):
+    """Split text into lines that fit within max_width pixels."""
+    if not text:
+        return [""]
+
+    words = text.split(" ")
+    lines = []
+    current = words[0]
+
+    for word in words[1:]:
+        candidate = f"{current} {word}"
+        if font.size(candidate)[0] <= max_width:
+            current = candidate
+        else:
+            lines.append(current)
+            current = word
+
+    lines.append(current)
+    return lines
+
+
+def draw_rules_editor(screen, font, rules_input, rule_error):
+    """Draw the popup used to type and apply a custom rule string."""
+    width, height = screen.get_size()
+
+    margin = 12
+    padding_x = 14
+    padding_y = 12
+    line_height = max(18, font.get_linesize() + 2)
+
+    panel_w = min(460, max(160, width - 2 * margin))
+    inner_w = max(80, panel_w - 2 * padding_x)
+
+    title_lines = _wrap_text(
+        "CUSTOM RULES (e.g. B36/S23 for HighLife):",
+        font,
+        inner_w
+    )
+    input_line = rules_input + "_"
+    if rule_error:
+        footer_lines = _wrap_text(rule_error, font, inner_w)
+        footer_color = COLOR_ERROR
+    else:
+        footer_lines = _wrap_text(
+            "Enter: Apply | Esc: Cancel | Clear + Enter: Reset to B3/S23",
+            font,
+            inner_w
+        )
+        footer_color = (100, 100, 120)
+
+    total_lines = len(title_lines) + 1 + len(footer_lines)
+    panel_h = min(
+        max(height - 2 * margin, line_height + 2 * padding_y),
+        padding_y * 2 + total_lines * line_height + 6
+    )
+    panel_x = max(margin, (width - panel_w) // 2)
+    panel_y = max(margin, (height - panel_h) // 2)
+
+    panel = pygame.Surface(
+        (panel_w, panel_h),
+        pygame.SRCALPHA
+    )
+
+    panel.fill(COLOR_PANEL_BG)
+
+    screen.blit(
+        panel,
+        (panel_x, panel_y)
+    )
+
+    pygame.draw.rect(
+        screen,
+        COLOR_ACCENT,
+        (panel_x, panel_y, panel_w, panel_h),
+        1
+    )
+
+    y = panel_y + padding_y
+    clip_rect = pygame.Rect(panel_x + padding_x, panel_y + padding_y, inner_w, max(0, panel_h - 2 * padding_y))
+    prev_clip = screen.get_clip()
+    screen.set_clip(clip_rect)
+    try:
+        for line in title_lines:
+            screen.blit(font.render(line, True, COLOR_ACCENT), (panel_x + padding_x, y))
+            y += line_height
+
+        y += 2
+        screen.blit(font.render(input_line, True, COLOR_TEXT), (panel_x + padding_x, y))
+        y += line_height + 4
+
+        for line in footer_lines:
+            screen.blit(font.render(line, True, footer_color), (panel_x + padding_x, y))
+            y += line_height
+    finally:
+        screen.set_clip(prev_clip)
 
 
 # --- Keyboard Controls ---
