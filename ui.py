@@ -122,6 +122,7 @@ def draw_overlays(
     active_pattern,
     rules=None,
     can_step_back=False,
+    status_message=None,
 ):
     width, height = screen.get_size()
 
@@ -289,17 +290,22 @@ def draw_overlays(
                 )
             )
 
+    # Status feedback banner (e.g. state exported / imported)
+    if status_message:
+        msg_surface = font.render(status_message, True, COLOR_ALIVE)
+        screen.blit(msg_surface, (15, height - 52))
+
     # Footer
     hint = (
         "Click to stamp pattern | Esc: Cancel"
         if active_pattern
         else
-        "S: Stats | L: Library | Left-Click: Draw"
+        "S: Stats | L: Library | E: Export | I: Import"
     )
 
     footer_text = font.render(
-        f"Space: Play/Pause | C: Clear Board | R: Rules | "
-        f"{hint} | Right-Drag/ Middle Mouse: Pan | F11: Fullscreen",
+        f"Space: Play/Pause | C: Clear | R: Rules | "
+        f"{hint} | F11: Fullscreen",
         True,
         (100, 100, 120)
     )
@@ -389,6 +395,83 @@ def draw_rules_editor(screen, font, rules_input, rule_error):
 
     y = panel_y + padding_y
     clip_rect = pygame.Rect(panel_x + padding_x, panel_y + padding_y, inner_w, max(0, panel_h - 2 * padding_y))
+    prev_clip = screen.get_clip()
+    screen.set_clip(clip_rect)
+    try:
+        for line in title_lines:
+            screen.blit(font.render(line, True, COLOR_ACCENT), (panel_x + padding_x, y))
+            y += line_height
+
+        y += 2
+        screen.blit(font.render(input_line, True, COLOR_TEXT), (panel_x + padding_x, y))
+        y += line_height + 4
+
+        for line in footer_lines:
+            screen.blit(font.render(line, True, footer_color), (panel_x + padding_x, y))
+            y += line_height
+    finally:
+        screen.set_clip(prev_clip)
+
+
+def draw_state_dialog(screen, font, mode, path_input, state_error):
+    """Draw the popup used to export or import a simulation state file."""
+    width, height = screen.get_size()
+
+    margin = 12
+    padding_x = 14
+    padding_y = 12
+    line_height = max(18, font.get_linesize() + 2)
+
+    panel_w = min(500, max(180, width - 2 * margin))
+    inner_w = max(80, panel_w - 2 * padding_x)
+
+    action = "EXPORT" if mode == "export" else "IMPORT"
+    title_lines = _wrap_text(
+        f"{action} SIMULATION STATE (JSON file path):",
+        font,
+        inner_w
+    )
+    input_line = path_input + "_"
+    if state_error:
+        footer_lines = _wrap_text(state_error, font, inner_w)
+        footer_color = COLOR_ERROR
+    else:
+        verb = "Save" if mode == "export" else "Load"
+        footer_lines = _wrap_text(
+            f"Enter: {verb} | Esc: Cancel",
+            font,
+            inner_w
+        )
+        footer_color = (100, 100, 120)
+
+    total_lines = len(title_lines) + 1 + len(footer_lines)
+    panel_h = min(
+        max(height - 2 * margin, line_height + 2 * padding_y),
+        padding_y * 2 + total_lines * line_height + 6
+    )
+    panel_x = max(margin, (width - panel_w) // 2)
+    panel_y = max(margin, (height - panel_h) // 2)
+
+    panel = pygame.Surface(
+        (panel_w, panel_h),
+        pygame.SRCALPHA
+    )
+    panel.fill(COLOR_PANEL_BG)
+    screen.blit(panel, (panel_x, panel_y))
+    pygame.draw.rect(
+        screen,
+        COLOR_ACCENT,
+        (panel_x, panel_y, panel_w, panel_h),
+        1
+    )
+
+    y = panel_y + padding_y
+    clip_rect = pygame.Rect(
+        panel_x + padding_x,
+        panel_y + padding_y,
+        inner_w,
+        max(0, panel_h - 2 * padding_y),
+    )
     prev_clip = screen.get_clip()
     screen.set_clip(clip_rect)
     try:

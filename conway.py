@@ -18,7 +18,14 @@ from simulation import (
     stamp_pattern,
     update_world,
 )
-from ui import draw_grid, draw_overlays, draw_rules_editor, handle_keyboard
+from state_io import DEFAULT_STATE_PATH, StateIOError, export_state, import_state
+from ui import (
+    draw_grid,
+    draw_overlays,
+    draw_rules_editor,
+    draw_state_dialog,
+    handle_keyboard,
+)
 from viewport import screen_to_cell
 
 HISTORY_LIMIT = 16
@@ -78,6 +85,13 @@ def main():
     # None when the rule editor is closed; otherwise the text being typed.
     rules_input = None
     rule_error = None
+
+    # State export/import dialog ("export", "import", or None when closed).
+    state_dialog_mode = None
+    state_path_input = str(DEFAULT_STATE_PATH)
+    state_error = None
+    status_message = None
+    status_frames = 0
 
     last_mouse_pos = (0, 0)
 
@@ -147,7 +161,11 @@ def main():
             active_pattern,
             format_rules(birth, survival),
             bool(history),
+            status_message if status_frames > 0 else None,
         )
+
+        if status_frames > 0:
+            status_frames -= 1
 
         if rules_input is not None:
             draw_rules_editor(
@@ -155,6 +173,14 @@ def main():
                 font,
                 rules_input,
                 rule_error
+            )
+        elif state_dialog_mode is not None:
+            draw_state_dialog(
+                screen,
+                font,
+                state_dialog_mode,
+                state_path_input,
+                state_error,
             )
 
         for event in pygame.event.get():
@@ -189,12 +215,16 @@ def main():
             # Keyboard
             elif event.type == pygame.KEYDOWN:
 
-                if event.key in (pygame.K_n, pygame.K_p):
+                if (
+                    event.key in (pygame.K_n, pygame.K_p)
+                    and rules_input is None
+                    and state_dialog_mode is None
+                ):
                     repeated = getattr(event, "repeat", False)
                     if repeated or event.key in held_steps:
                         continue
                     held_steps.add(event.key)
-                    if not paused or rules_input is not None:
+                    if not paused:
                         continue
 
                     if event.key == pygame.K_n:
@@ -204,6 +234,67 @@ def main():
                     else:
                         continue
                     drawing_mode = None
+                    continue
+
+                # Editing export/import file path
+                if state_dialog_mode is not None:
+
+                    if event.key == pygame.K_ESCAPE:
+                        state_dialog_mode = None
+                        state_error = None
+
+                    elif event.key in (
+                        pygame.K_RETURN,
+                        pygame.K_KP_ENTER
+                    ):
+                        path_text = state_path_input.strip()
+                        if state_dialog_mode == "export":
+                            try:
+                                saved = export_state(
+                                    path_text,
+                                    alive_cells,
+                                    stats["gen"],
+                                    peak=stats["peak"],
+                                    rules=format_rules(birth, survival),
+                                )
+                            except StateIOError as exc:
+                                state_error = str(exc)
+                            else:
+                                state_dialog_mode = None
+                                state_error = None
+                                status_message = f"Exported state to {saved}"
+                                status_frames = 180
+                        else:
+                            try:
+                                loaded = import_state(path_text)
+                            except StateIOError as exc:
+                                state_error = str(exc)
+                            else:
+                                alive_cells = loaded["alive_cells"]
+                                stats["active"] = alive_cells
+                                stats["gen"] = loaded["generation"]
+                                stats["peak"] = loaded["peak"]
+                                birth = loaded["birth"]
+                                survival = loaded["survival"]
+                                history.clear()
+                                drawing_mode = None
+                                paused = True
+                                state_dialog_mode = None
+                                state_error = None
+                                status_message = (
+                                    f"Imported state (Gen {stats['gen']}, "
+                                    f"{len(alive_cells)} cells)"
+                                )
+                                status_frames = 180
+
+                    elif event.key == pygame.K_BACKSPACE:
+                        state_path_input = state_path_input[:-1]
+                        state_error = None
+
+                    elif event.unicode and event.unicode.isprintable():
+                        state_path_input += event.unicode
+                        state_error = None
+
                     continue
 
                 # Editing custom rules
@@ -285,6 +376,18 @@ def main():
                 elif event.key == pygame.K_r:
                     rules_input = format_rules(birth, survival)
                     rule_error = None
+
+                # E = export current simulation state to a JSON file
+                elif event.key == pygame.K_e:
+                    state_dialog_mode = "export"
+                    state_error = None
+                    drawing_mode = None
+
+                # I = import a saved simulation state from a JSON file
+                elif event.key == pygame.K_i:
+                    state_dialog_mode = "import"
+                    state_error = None
+                    drawing_mode = None
 
                 else:
 

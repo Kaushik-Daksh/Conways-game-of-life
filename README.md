@@ -80,6 +80,34 @@ Includes several predefined patterns:
 - 🏭 Gosper Glider Gun
 - 🧩 Interactive pattern library with previews
 
+### Simulation State Export & Import
+
+Save an ongoing simulation to a JSON file and resume it later:
+
+- Press `E` to open the export prompt, enter a file path (defaults to `simulation_state.json`), and press `Enter` to save.
+- Press `I` to open the import prompt, enter a saved file path, and press `Enter` to restore the living cells, generation counter, peak population, and rules (pausing the simulation so you can inspect it before resuming).
+- Invalid, missing, or incompatible files display an inline error message without crashing or modifying the current board.
+
+**File format (version 1)**
+
+```json
+{
+  "format": "conway-simulation-state",
+  "version": 1,
+  "generation": 42,
+  "peak": 120,
+  "rules": "B3/S23",
+  "cells": [[0, 1], [1, 2], [2, 0], [2, 1], [2, 2]]
+}
+```
+
+- `format` (required): must be `"conway-simulation-state"`.
+- `version` (required): schema version (`1`).
+- `generation` (required): non-negative integer generation counter.
+- `cells` (required): list of `[row, col]` integer coordinates of living cells.
+- `peak` (optional): non-negative integer peak population (defaults to live cell count).
+- `rules` (optional): `B/S` rule string (defaults to `"B3/S23"`).
+
 ## Controls
 
 | Key / Action | Function |
@@ -93,6 +121,8 @@ Includes several predefined patterns:
 | `S` | Show / hide statistics |
 | `L` | Open / close pattern library |
 | `R` | Open the custom rules editor |
+| `E` | Export current simulation state to JSON |
+| `I` | Import saved simulation state from JSON |
 | `F11` | Toggle fullscreen |
 | `Left Click` | Draw / erase cells |
 | `Middle Drag` | Pan around the grid |
