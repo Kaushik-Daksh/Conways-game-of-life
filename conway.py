@@ -4,6 +4,7 @@ Run with:  python conway.py
 """
 
 import sys
+from collections import deque
 
 import pygame
 
@@ -19,6 +20,9 @@ from simulation import (
 )
 from ui import draw_grid, draw_overlays, draw_rules_editor, handle_keyboard
 from viewport import screen_to_cell
+
+HISTORY_LIMIT = 16
+HISTORY_CELL_LIMIT = 4096
 
 
 def main():
@@ -43,6 +47,8 @@ def main():
     clock = pygame.time.Clock()
 
     alive_cells = set()
+    history = deque(maxlen=HISTORY_LIMIT)
+    held_steps = set()
 
     stats = {
         'gen': 0,
@@ -85,6 +91,33 @@ def main():
     windowed_width = WINDOWED_WIDTH
     windowed_height = WINDOWED_HEIGHT
 
+    def advance_generation():
+        nonlocal alive_cells
+
+        # A tuple avoids retaining the backing table of a sparse set.
+        if len(alive_cells) <= HISTORY_CELL_LIMIT:
+            history.append((tuple(alive_cells), stats["gen"], stats["peak"]))
+        else:
+            history.clear()  # Never retreat across a missing generation.
+
+        alive_cells = update_world(
+            alive_cells,
+            birth=birth,
+            survival=survival
+        )
+
+        stats['active'] = alive_cells
+        stats['gen'] += 1
+
+        if len(alive_cells) > stats['peak']:
+            stats['peak'] = len(alive_cells)
+
+    def retreat_generation():
+        nonlocal alive_cells
+        cells, stats["gen"], stats["peak"] = history.pop()
+        alive_cells = set(cells)
+        stats["active"] = alive_cells
+
     while True:
 
         mouse_pos = pygame.mouse.get_pos()
@@ -112,7 +145,8 @@ def main():
             show_stats,
             show_lib,
             active_pattern,
-            format_rules(birth, survival)
+            format_rules(birth, survival),
+            bool(history),
         )
 
         if rules_input is not None:
@@ -134,6 +168,7 @@ def main():
             elif event.type == pygame.VIDEORESIZE:
 
                 if not fullscreen:
+                    history.clear()
                     width = max(MIN_WIDTH, event.w)
                     height = max(MIN_HEIGHT, event.h)
 
@@ -145,8 +180,31 @@ def main():
                         pygame.RESIZABLE
                     )
 
+            elif event.type == pygame.KEYUP:
+                held_steps.discard(event.key)
+
+            elif event.type == pygame.WINDOWFOCUSLOST:
+                held_steps.clear()
+
             # Keyboard
             elif event.type == pygame.KEYDOWN:
+
+                if event.key in (pygame.K_n, pygame.K_p):
+                    repeated = getattr(event, "repeat", False)
+                    if repeated or event.key in held_steps:
+                        continue
+                    held_steps.add(event.key)
+                    if not paused or rules_input is not None:
+                        continue
+
+                    if event.key == pygame.K_n:
+                        advance_generation()
+                    elif history:
+                        retreat_generation()
+                    else:
+                        continue
+                    drawing_mode = None
+                    continue
 
                 # Editing custom rules
                 if rules_input is not None:
@@ -159,6 +217,7 @@ def main():
                         pygame.K_RETURN,
                         pygame.K_KP_ENTER
                     ):
+                        old_rules = birth, survival
                         if rules_input.strip():
                             try:
                                 birth, survival = parse_rules(
@@ -176,6 +235,9 @@ def main():
                             rules_input = None
                             rule_error = None
 
+                        if (birth, survival) != old_rules:
+                            history.clear()
+
                     elif event.key == pygame.K_BACKSPACE:
                         rules_input = rules_input[:-1]
                         rule_error = None
@@ -189,6 +251,7 @@ def main():
                 # F11 = toggle true fullscreen
                 elif event.key == pygame.K_F11:
 
+                    history.clear()
                     if not fullscreen:
 
                         # Remember current window size
@@ -225,6 +288,10 @@ def main():
 
                 else:
 
+                    if event.key == pygame.K_c:
+                        history.clear()
+                        drawing_mode = None
+
                     (
                         paused,
                         fps,
@@ -250,6 +317,7 @@ def main():
                 # Left click = draw / erase
                 if event.button == 1:
 
+                    history.clear()
                     r, c = screen_to_cell(
                         mouse_pos, offset_x, offset_y, cell_size
                     )
@@ -325,28 +393,19 @@ def main():
                 mouse_pos, offset_x, offset_y, cell_size
             )
 
-            if drawing_mode == 1:
+            if drawing_mode == 1 and (r, c) not in alive_cells:
+                history.clear()
                 alive_cells.add((r, c))
 
             elif drawing_mode == 0:
 
                 if (r, c) in alive_cells:
+                    history.clear()
                     alive_cells.remove((r, c))
 
         # Run simulation
         if not paused:
-
-            alive_cells = update_world(
-                alive_cells,
-                birth=birth,
-                survival=survival
-            )
-
-            stats['active'] = alive_cells
-            stats['gen'] += 1
-
-            if len(alive_cells) > stats['peak']:
-                stats['peak'] = len(alive_cells)
+            advance_generation()
 
         pygame.display.flip()
 
