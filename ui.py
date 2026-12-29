@@ -293,26 +293,35 @@ def draw_overlays(
     # Status feedback banner (e.g. state exported / imported)
     if status_message:
         msg_surface = font.render(status_message, True, COLOR_ALIVE)
-        screen.blit(msg_surface, (15, height - 52))
+        screen.blit(msg_surface, (15, height - 68))
 
     # Footer
     hint = (
         "Click to stamp pattern | Esc: Cancel"
         if active_pattern
         else
-        "S: Stats | L: Library | E: Export | I: Import"
+        "S: Stats | L: Library | Left-Click: Draw"
     )
 
-    footer_text = font.render(
-        f"Space: Play/Pause | C: Clear | R: Rules | "
-        f"{hint} | F11: Fullscreen",
+    footer_line_1 = font.render(
+        f"Space: Play/Pause | C: Clear Board | R: Rules | "
+        f"E: Export | I: Import | F11: Fullscreen",
+        True,
+        (100, 100, 120)
+    )
+    footer_line_2 = font.render(
+        f"{hint} | Right-Drag/ Middle Mouse: Pan",
         True,
         (100, 100, 120)
     )
 
     screen.blit(
-        footer_text,
-        (15, height - 30)
+        footer_line_1,
+        (15, height - 44)
+    )
+    screen.blit(
+        footer_line_2,
+        (15, height - 24)
     )
 
 

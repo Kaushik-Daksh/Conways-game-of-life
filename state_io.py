@@ -14,6 +14,7 @@ test and inspect. Exported files use a versioned JSON format::
 """
 
 import json
+import os
 from pathlib import Path
 
 from simulation import DEFAULT_RULES, format_rules, parse_rules
@@ -31,12 +32,35 @@ def _is_strict_int(value):
     return isinstance(value, int) and not isinstance(value, bool)
 
 
+def _validate_rules(rules):
+    """Validate and parse a rule string, raising StateIOError on any failure."""
+    if not isinstance(rules, str):
+        raise StateIOError(
+            f"'rules' must be a string like {DEFAULT_RULES}, "
+            f"got {type(rules).__name__}"
+        )
+    try:
+        return parse_rules(rules)
+    except (ValueError, TypeError) as exc:
+        raise StateIOError(f"Invalid 'rules' value: {exc}") from exc
+
+
+def _validate_path(path, action):
+    """Validate a file path before constructing a Path object."""
+    if not isinstance(path, (str, os.PathLike)):
+        raise StateIOError(f"{action} file path must be a non-empty string or Path")
+    raw = os.fspath(path)
+    if not isinstance(raw, str) or not raw.strip():
+        raise StateIOError(f"{action} file path cannot be empty")
+    return Path(raw)
+
+
 def serialize_state(alive_cells, generation, *, peak=None, rules=DEFAULT_RULES):
     """Build a JSON-serializable dict representing a simulation state."""
     if not _is_strict_int(generation) or generation < 0:
         raise StateIOError("Generation must be a non-negative integer")
 
-    birth, survival = parse_rules(rules)
+    birth, survival = _validate_rules(rules)
     canonical_rules = format_rules(birth, survival)
 
     normalized_cells = []
@@ -119,11 +143,10 @@ def deserialize_state(data):
     else:
         raise StateIOError("'peak' must be a non-negative integer")
 
-    raw_rules = data.get("rules", DEFAULT_RULES)
-    try:
-        birth, survival = parse_rules(raw_rules)
-    except ValueError as exc:
-        raise StateIOError(f"Invalid 'rules' value: {exc}") from exc
+    if "rules" in data:
+        birth, survival = _validate_rules(data["rules"])
+    else:
+        birth, survival = _validate_rules(DEFAULT_RULES)
 
     return {
         "alive_cells": alive_cells,
@@ -137,9 +160,7 @@ def deserialize_state(data):
 
 def export_state(path, alive_cells, generation, *, peak=None, rules=DEFAULT_RULES):
     """Write the current simulation state to a JSON file at ``path``."""
-    target = Path(path)
-    if not str(target).strip():
-        raise StateIOError("Export file path cannot be empty")
+    target = _validate_path(path, "Export")
 
     payload = serialize_state(alive_cells, generation, peak=peak, rules=rules)
     try:
@@ -153,9 +174,7 @@ def export_state(path, alive_cells, generation, *, peak=None, rules=DEFAULT_RULE
 
 def import_state(path):
     """Read and validate a simulation state from a JSON file at ``path``."""
-    target = Path(path)
-    if not str(target).strip():
-        raise StateIOError("Import file path cannot be empty")
+    target = _validate_path(path, "Import")
 
     try:
         raw_text = target.read_text(encoding="utf-8")
