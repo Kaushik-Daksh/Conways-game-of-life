@@ -85,6 +85,8 @@ Includes several predefined patterns:
 | Key / Action | Function |
 |---|---|
 | `Space` | Play / Pause |
+| `N` | Advance one generation while paused |
+| `P` | Restore the previous generation while paused |
 | `C` | Clear the board |
 | `[` / `]` | Decrease / increase simulation speed |
 | `-` / `+` | Zoom out / in |
@@ -96,6 +98,15 @@ Includes several predefined patterns:
 | `Middle Drag` | Pan around the grid |
 | `Right Drag` | Pan around the grid |
 | `Esc` | Close menus / cancel pattern |
+
+Each press moves one generation and leaves the simulation paused. You can
+step back through the last 16 generations, including updates made during
+play. **P** restores the cells, generation counter, and peak population.
+It does nothing when no earlier generation is available.
+
+Editing or clearing the board, placing a pattern, changing the rules, or
+resizing the window clears history. To bound memory, advancing from a board
+with more than 4,096 live cells clears history instead of saving that board.
 
 ### Pattern Selection
 

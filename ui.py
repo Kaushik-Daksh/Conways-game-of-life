@@ -120,14 +120,24 @@ def draw_overlays(
     show_stats,
     show_lib,
     active_pattern,
-    rules=None
+    rules=None,
+    can_step_back=False,
 ):
     width, height = screen.get_size()
 
     if rules is None:
         rules = DEFAULT_RULES
 
-    status_str = "PAUSED" if paused else "RUNNING"
+    rules_label = f"RULES: {rules}"
+    status_str = "SYSTEM: RUNNING"
+    if paused:
+        status_str = "PAUSED | N: Next"
+        if can_step_back:
+            status_str += "  P: Back"
+            # Leave both 15-pixel margins and the gap before the rules.
+            available = width - 2 * 15 - 12 - font.size(rules_label)[0]
+            if font.size(status_str)[0] > available:
+                status_str = "PAUSED | N+ P-"
     status_color = (
         COLOR_ACCENT
         if paused
@@ -135,7 +145,7 @@ def draw_overlays(
     )
 
     status_text = font.render(
-        f"SYSTEM: {status_str}",
+        status_str,
         True,
         status_color
     )
@@ -148,7 +158,7 @@ def draw_overlays(
     # Active rule indicator (visible independently of the statistics panel)
     rules_color = COLOR_ACCENT if rules != DEFAULT_RULES else COLOR_TEXT
     rules_text = font.render(
-        f"RULES: {rules}",
+        rules_label,
         True,
         rules_color
     )
@@ -166,15 +176,11 @@ def draw_overlays(
             COLOR_ACCENT
         )
 
-        esc_y = 22
         left_edge = 15 + status_text.get_width() + 12
         right_edge = rules_x - 12
-        if right_edge - left_edge < esc_text.get_width():
-            esc_y = 38
-
-        text_rect = esc_text.get_rect(
-            center=(width // 2, esc_y)
-        )
+        text_rect = esc_text.get_rect(center=(width // 2, 22))
+        if text_rect.left < left_edge or text_rect.right > right_edge:
+            text_rect.centery = 38
 
         screen.blit(
             esc_text,
